@@ -277,7 +277,32 @@
       .svc {
         background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
         padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 8px;
-        overflow: hidden;
+        overflow: hidden; cursor: pointer; position: relative;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .svc:hover, .svc:focus-visible { border-color: var(--rose); box-shadow: var(--shadow); outline: none; }
+      .svc:active { transform: scale(0.99); }
+      .svc.selected { border: 2px solid var(--rose); box-shadow: 0 0 0 3px var(--rose-soft), var(--shadow); }
+      .svc .chosen-badge {
+        position: absolute; top: 12px; right: 12px; z-index: 2;
+        background: var(--rose); color: #fff; font-weight: 600; font-size: 0.85rem;
+        padding: 6px 14px; border-radius: 999px; box-shadow: 0 6px 16px rgba(58,36,50,0.25);
+        display: none;
+      }
+      .svc.selected .chosen-badge { display: inline-block; }
+      .svc.selected .book { background: var(--rose); color: #fff; border-color: var(--rose); }
+      .chosen-service {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+        background: var(--surface-soft); border: 1.5px solid var(--rose-soft); border-radius: 14px;
+        padding: 14px 16px; margin-bottom: 6px;
+      }
+      .chosen-service strong { color: var(--rose-deep); }
+      .chosen-service .change-service {
+        min-height: 44px; padding: 8px 18px; border-radius: 999px; cursor: pointer;
+        border: 1.5px solid var(--rose); background: #fff; color: var(--rose-deep);
+        font: inherit; font-weight: 600; text-decoration: none;
+        display: inline-flex; align-items: center;
       }
       .svc-img {
         width: calc(100% + 40px); margin: -22px -20px 12px; height: 200px;
@@ -297,6 +322,7 @@
       .svc .dur { color: var(--ink-soft); font-size: 0.9rem; }
       .svc .book {
         margin-top: 10px; min-height: 48px; width: 100%;
+        display: flex; align-items: center; justify-content: center; text-align: center;
         background: var(--surface-soft); color: var(--rose-deep); border: 1px solid var(--rose-soft);
         border-radius: 12px; font: inherit; font-weight: 600; cursor: pointer;
       }
@@ -491,7 +517,7 @@
             <div class="b-brand"><span class="b-mono" aria-hidden="true">EL</span><span>Stúdio Ellyda Lima<small>Clínica de Estética</small></span></div>
             <h2>Sua beleza natural, cuidada com <em>ciência e arte</em></h2>
             <p class="b-sub">Tratamentos faciais e corporais · Harmonização · Tecnologia avançada</p>
-            <a class="b-cta" href="#agendar">Agende sua Avaliação</a>
+            <a class="b-cta" href="#servicos">Agende sua Avaliação</a>
           </div>
         </div>
         <div class="hero-body">
@@ -504,7 +530,7 @@
             <span>Horários das 15:00 às 19:00</span>
           </div>
           <div class="hero-actions">
-            <a class="btn btn-rose" href="#agendar">Agendar meu horário</a>
+            <a class="btn btn-rose" href="#servicos">Agendar meu horário</a>
             <a class="btn btn-outline" href="https://wa.me/5588992635864?text=Ol%C3%A1!%20Seja%20bem-vinda(o)%20ao%20St%C3%BAdio%20Ellyda%20Lima.%20Qual%20servi%C3%A7o%20vamos%20fazer%20hoje%3F" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.15a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.54-3.7 8.24-8.24 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.81-1.18.35-.58.35-1.07.25-1.18-.1-.1-.23-.16-.48-.28z"/></svg> Falar no WhatsApp</a>
           </div>
           <p class="hero-route"><a href="#como-chegar"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Como chegar — Rua João Otaviano, Caroba, Croatá — CE</a></p>
@@ -514,7 +540,7 @@
       <section id="servicos">
         <div class="sec-head">
           <h2>Nossos serviços</h2>
-          <p>Toque em “Agendar” para escolher data e horário.</p>
+          <p>Toque no serviço que você quer: você vai direto para a escolha do dia e do horário.</p>
         </div>
         <div class="filters" id="filters" role="group" aria-label="Filtrar serviços por categoria"></div>
         <div class="services" id="services"></div>
@@ -524,19 +550,21 @@
       <section id="agendar">
         <div class="sec-head">
           <h2>Agende seu horário</h2>
-          <p>Sem cadastro e sem conta: escolha o serviço, o dia e o horário, informe só como podemos te chamar e seu telefone. No final, é só tocar no botão verde: sua mensagem chega pronta no WhatsApp do estúdio.</p>
+          <p>Sem cadastro e sem conta: escolha o dia e o horário e informe só como podemos te chamar e seu telefone. No final, é só tocar no botão verde: sua mensagem chega pronta no WhatsApp do estúdio.</p>
         </div>
         <div class="booking">
-          <p class="step-label current" id="step-service"><span class="n">1</span> Escolha o serviço</p>
-          <div class="chips" id="svc-chips" role="group" aria-label="Serviço"></div>
+          <div class="chosen-service" id="chosen-service">
+            <span id="chosen-service-text">Nenhum serviço escolhido ainda. Toque em um serviço acima para começar.</span>
+            <a class="change-service" href="#servicos">Trocar serviço</a>
+          </div>
 
-          <p class="step-label" id="step-day"><span class="n">2</span> Escolha o dia</p>
+          <p class="step-label current" id="step-day"><span class="n">1</span> Escolha o dia</p>
           <div class="chips" id="day-chips" role="group" aria-label="Dia"></div>
 
-          <p class="step-label" id="step-time"><span class="n">3</span> Escolha o horário</p>
+          <p class="step-label" id="step-time"><span class="n">2</span> Escolha o horário</p>
           <div class="chips" id="time-chips" role="group" aria-label="Horário"></div>
 
-          <p class="step-label" id="step-contact"><span class="n">4</span> Seu nome e telefone</p>
+          <p class="step-label" id="step-contact"><span class="n">3</span> Seu nome e telefone</p>
           <div class="field">
             <label for="client-name">Como podemos te chamar?</label>
             <input id="client-name" type="text" autocomplete="name" placeholder="Seu nome" />
@@ -547,7 +575,7 @@
             <p class="hint" style="text-align:left;margin-top:6px">Esse número vai junto na mensagem do WhatsApp, para o estúdio te responder e confirmar.</p>
           </div>
 
-          <div class="summary" id="summary">Escolha um serviço, um dia e um horário para montar seu agendamento.</div>
+          <div class="summary" id="summary">Toque em um serviço acima, depois escolha um dia e um horário para montar seu agendamento.</div>
           <a class="btn btn-wa" id="wa-send" href="https://wa.me/5588992635864" target="_blank" rel="noopener">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.15a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.54-3.7 8.24-8.24 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.81-1.18.35-.58.35-1.07.25-1.18-.1-.1-.23-.16-.48-.28z"/></svg>
             Confirmar pelo WhatsApp
@@ -669,7 +697,7 @@
           splash.classList.add("done");
           setTimeout(function () { splash.style.display = "none"; }, 600);
           if (goBooking) {
-            var t = document.getElementById("agendar");
+            var t = document.getElementById("servicos");
             if (t) t.scrollIntoView({ behavior: "smooth" });
           }
         }
@@ -797,11 +825,16 @@
         var card = document.createElement("article");
         card.className = "svc";
         card.setAttribute("data-cat", s.cat);
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("aria-pressed", "false");
+        card.setAttribute("aria-label", "Agendar " + s.name + " por " + fmtPrice(s.price));
         card.innerHTML =
+          '<span class="chosen-badge">\u2713 Escolhido</span>' +
           '<img class="svc-img" loading="lazy" alt="" />' +
           '<span class="cat"></span><h3></h3><p></p>' +
           '<div class="meta"><span class="price"></span><span class="dur"></span></div>' +
-          '<button class="book" type="button">Agendar este serviço</button>';
+          '<span class="book" aria-hidden="true">Toque para agendar</span>';
         var imgEl = card.querySelector(".svc-img");
         imgEl.src = s.img;
         imgEl.alt = s.alt;
@@ -810,8 +843,11 @@
         card.querySelector("p").textContent = s.desc;
         card.querySelector(".price").textContent = fmtPrice(s.price);
         card.querySelector(".dur").textContent = s.cat === "Cílios" ? "" : s.dur + " min";
-        card.querySelector(".book").addEventListener("click", function () {
-          selectService(i); /* já avança sozinho para a escolha do dia */
+        card.addEventListener("click", function () {
+          selectService(i); /* cartão inteiro clicável: vai direto para dia e horário */
+        });
+        card.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectService(i); }
         });
         servicesEl.appendChild(card);
       });
@@ -838,25 +874,22 @@
         });
       })();
 
-      /* ---------- Booking chips ---------- */
-      var svcChips = document.getElementById("svc-chips");
-      SERVICES.forEach(function (s, i) {
-        var b = document.createElement("button");
-        b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", "false");
-        b.innerHTML = "";
-        b.appendChild(document.createTextNode(s.name));
-        var sm = document.createElement("small");
-        sm.textContent = fmtPrice(s.price);
-        b.appendChild(sm);
-        b.addEventListener("click", function () { selectService(i); });
-        svcChips.appendChild(b);
-      });
-
+      /* Serviço escolhido tocando no cartão (imagem/preço): sem etapa
+         separada de escolha. Destaca o cartão e vai direto ao dia. */
+      var chosenServiceText = document.getElementById("chosen-service-text");
       function selectService(i) {
         state.service = i;
-        var kids = svcChips.children;
-        for (var k = 0; k < kids.length; k++) {
-          kids[k].setAttribute("aria-pressed", k === i ? "true" : "false");
+        var cards = servicesEl.children;
+        for (var k = 0; k < cards.length; k++) {
+          var on = k === i;
+          cards[k].classList.toggle("selected", on);
+          cards[k].setAttribute("aria-pressed", on ? "true" : "false");
+          var book = cards[k].querySelector(".book");
+          if (book) book.textContent = on ? "\u2713 Serviço escolhido — toque para trocar" : "Toque para agendar";
+        }
+        if (chosenServiceText) {
+          chosenServiceText.innerHTML = "Serviço escolhido: <strong>" + SERVICES[i].name +
+            "</strong> (" + fmtPrice(SERVICES[i].price) + ")";
         }
         updateSummary();
         advanceToStep("step-day");
@@ -1002,12 +1035,12 @@
         var phone = phoneInput.value.trim();
 
         if (!s && !d && !t && !name && !phone) {
-          summaryEl.textContent = "Escolha um serviço, um dia e um horário para montar seu agendamento.";
+          summaryEl.textContent = "Toque em um serviço acima, depois escolha um dia e um horário para montar seu agendamento.";
         } else if (!s && !d && !t) {
           var contactOnly = [];
           if (name) contactOnly.push("Nome: <strong>" + escapeHtml(name) + "</strong>");
           if (phone) contactOnly.push("Telefone: <strong>" + escapeHtml(phone) + "</strong>");
-          summaryEl.innerHTML = contactOnly.join(" · ") + "<br />Escolha um serviço, um dia e um horário para montar seu agendamento.";
+          summaryEl.innerHTML = contactOnly.join(" · ") + "<br />Toque em um serviço acima, depois escolha um dia e um horário para montar seu agendamento.";
         } else {
           var parts = [];
           if (s) parts.push("<strong>" + s.name + "</strong> (" + fmtPrice(s.price) + ")");
@@ -1064,7 +1097,7 @@
         if (missing.length) {
           waFeedback.textContent = "Para confirmar, falta preencher: " + missing.join(", ") + ".";
           waFeedback.hidden = false;
-          var target = state.service === null ? svcChips : (state.day === null ? dayChips : (state.time === null ? timeChips : nameInput));
+          var target = state.service === null ? servicesEl : (state.day === null ? dayChips : (state.time === null ? timeChips : nameInput));
           target.scrollIntoView({ behavior: "smooth", block: "center" });
           return;
         }
