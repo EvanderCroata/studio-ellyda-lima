@@ -623,7 +623,7 @@
           <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAtAAAALQAQMAAACDmdXfAAAABlBMVEU9IjD///9WFw9rAAADRElEQVR42u3d20rsQBAF0OD///OI6NBdl4yHQyo+zAoIJsb10A+botKX4zF2HWg0Go1Go9Fo9FvSR7i+7ven37/F957vPJ9V4/H4OMYuNBqNfj/6J4e3AD/2+5XW8dl6b+V2NOQ1Go1Gz+R1rptXVd2leKzDe8NYo9Fo9HRex6SulXNNcHmNRqPRf1Nfx9SudXTsactrNBqNvi+vu+70yt/4H6/7KPIajUaj5/I65/H//GTVWKPRaPTVeV0m+TWdktz/iO91l7FGo9HoiX7I3vmos69zJZ1TvOt7G2s0Go2eqK9XJtf51N3amT2ja19EXqPRaPRcP2R/lrvSfbckrpbJeW6s0Wg0+vq8jrmbZ3vE+Xx7pndJLa/RaDT6jn5InlWd347/2SvyGo1Go6f7IXVFY+5u16o8d7HlNRqNRt/RD6l1815Z5zkgse42PwSNRqPv6Id0+/HV+z3j8/58sTI31mg0Gn11Xp99SYz3/R6qMfPlNRqNRt+R192Xx36/1JjcMdXlNRqNRk/3Q86e5hl/eQ/s/COv0Wg0ejava339b/led1mV12g0Gj2V17mOzvtdn71RuyfWy6DRaPRsfX2e1HutneeMVO8pGWs0Go2+Oq/zb3ndzJ7s66/1Lr5prNFoNHour89P2q0zQs47IeprNBqNnu2HxGfdqY15x5Du3HT1NRqNRs/l9aqW6zzqmty1g5L7I/IajUajZ/ohdffrvCN2/f7Y7ZrteyMajUbP5nW/GiZ2TF7vuVr7I8YajUajp/L61ZN68lddM6O+RqPR6Nm8zmsa65mNXRekX+e4VGONRqPR19fX3RrGrqv9Or9j98RYo9Fo9PX1dXeWTKy+c6ekP3lXfY1Go9Hz/ZC8urzO6YtZ/dueUMYajUajZ+vruudT1+/Y+yS1xpbXaDQaPZHX+Unfua6zROreT/bnQ6PR6Nm8rn2P3C3p6+7+W6X6Go1Go+fyeq+l60zrmtPdviHOl0Gj0eh787rW3v0amb0Gr3uJGGs0Go2+K69j3Zyzua6viR1sY41Go9ETeX22F1/9Ink2ty+fF2as0Wg0+vq8rrV0nQGSdwjpzzqQ12g0Gj2X1zMXGo1Go9FoNBr9dvQngxtGM/+GouYAAAAASUVORK5CYII=" width="720" height="720" alt="QR Code para abrir o app do Stúdio Ellyda Lima" />
           <figcaption>Aponte a câmera do celular para o QR Code</figcaption>
         </figure>
-        <p class="share-link"><a href="https://muse.ai/s/studio-ellyda-lima-xjl6xxxixv7owj9/QFpjN6bwqne4Ey4AqKT5EgZaR7LGet-GdTivYIUUAD0" target="_blank" rel="noopener">https://muse.ai/s/studio-ellyda-lima-xjl6xxxixv7owj9/QFpjN6bwqne4Ey4AqKT5EgZaR7LGet-GdTivYIUUAD0</a></p>
+        <p class="share-link"><a href="https://studio-ellyda-lima.netlify.app/" target="_blank" rel="noopener">https://studio-ellyda-lima.netlify.app/</a></p>
         <div class="share-actions">
           <button class="btn btn-rose" id="share-app" type="button">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
@@ -709,7 +709,14 @@
         }
       })();
     </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
+      /* ===== Supabase: preencha a chave anon/publishable =====
+         Project Settings > API Keys no Supabase. NUNCA service_role. */
+      var SUPABASE_URL = "https://yzdptrgbwqzetjhnjobd.supabase.co";
+      var sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl = "sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl";
+      var supabaseClient = (window.supabase && sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl.length > 20)
+        ? window.supabase.createClient(SUPABASE_URL, sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl) : null;
       var WA_NUMBER = "5588992635864";
 
       var SERVICES = [
@@ -749,6 +756,15 @@
       function fmtTime(t) { return t.replace(":", "h").replace("h00", "h"); }
 
       var state = { service: null, day: null, time: null };
+      var gradeCache = {}; /* data ISO -> linhas da grade_publica */
+      function isoDay(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+      function fetchGrade(day){
+        var key=isoDay(day);
+        if(!supabaseClient){gradeCache[key]=[];return Promise.resolve([]);}
+        return supabaseClient.from('grade_publica').select('data,horario,servico,status').eq('data',key)
+          .then(function(r){gradeCache[key]=r.error?[]:(r.data||[]);return gradeCache[key];})
+          .catch(function(){gradeCache[key]=[];return [];});
+      }
 
       /* Avanço automático: ao escolher o serviço, a tela desce sozinha
          para a escolha do dia; ao escolher o dia, desce para os
@@ -874,6 +890,7 @@
         renderTimes();
         updateSummary();
         advanceToStep("step-time");
+        fetchGrade(days[i]).then(function(){ if(state.day===i) renderTimes(); });
       }
 
       /* Times: 15:00–19:00; past times today are disabled */
@@ -890,6 +907,13 @@
         var day = days[state.day];
         var now = new Date();
         var isToday = day.toDateString() === now.toDateString();
+        var grade = gradeCache[isoDay(day)] || [];
+        var ocupados = {};
+        var temCilios = false;
+        grade.forEach(function(g){
+          ocupados[String(g.horario).slice(0,5)] = true;
+          if (/cílios/i.test(g.servico || "")) temCilios = true;
+        });
         TIMES.forEach(function (t) {
           var parts = t.split(":");
           var slot = new Date(day);
@@ -897,6 +921,16 @@
           var b = document.createElement("button");
           b.type = "button"; b.className = "chip"; b.textContent = fmtTime(t);
           b.setAttribute("aria-pressed", state.time === t ? "true" : "false");
+          var rotulo = null;
+          if (ocupados[t]) rotulo = "reservado";
+          else if (temCilios) rotulo = "fechado";
+          if (rotulo) {
+            var sm2 = document.createElement("small");
+            sm2.textContent = rotulo;
+            b.appendChild(sm2);
+            b.disabled = true;
+            if (state.time === t) state.time = null;
+          }
           if (isToday && slot <= now) { b.disabled = true; }
           b.addEventListener("click", function () {
             state.time = t;
@@ -1005,21 +1039,66 @@
          strands the visitor. Now the click handler only validates: if
          something is missing it cancels the tap and points at what is
          missing; otherwise the browser follows the link normally. */
+      var enviando = false;
       waBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        if (enviando) return;
         updateSummary();
         var missing = [];
         if (state.service === null) missing.push("o serviço");
         if (state.day === null) missing.push("o dia");
         if (state.time === null) missing.push("o horário");
+        if (!nameInput.value.trim()) missing.push("seu nome");
+        if (phoneInput.value.replace(/\D/g, "").length < 10) missing.push("seu telefone");
         if (missing.length) {
-          e.preventDefault();
-          waFeedback.textContent = "Para confirmar, falta escolher " + missing.join(", ") + ".";
+          waFeedback.textContent = "Para confirmar, falta preencher: " + missing.join(", ") + ".";
           waFeedback.hidden = false;
-          var target = state.service === null ? svcChips : (state.day === null ? dayChips : timeChips);
+          var target = state.service === null ? svcChips : (state.day === null ? dayChips : (state.time === null ? timeChips : nameInput));
           target.scrollIntoView({ behavior: "smooth", block: "center" });
           return;
         }
-        waFeedback.hidden = true;
+        if (!supabaseClient) {
+          waFeedback.textContent = "O agendamento online ainda está sendo configurado. Chame no WhatsApp do estúdio para confirmar.";
+          waFeedback.hidden = false;
+          return;
+        }
+        var s = SERVICES[state.service];
+        var d = days[state.day];
+        var win = window.open("", "_blank");
+        enviando = true;
+        waFeedback.textContent = "Registrando seu agendamento...";
+        waFeedback.hidden = false;
+        supabaseClient.from("agendamentos").insert({
+          nome: nameInput.value.trim(),
+          como_chamar: nameInput.value.trim(),
+          telefone: phoneInput.value.trim(),
+          servico: s.name,
+          preco: s.price,
+          data: isoDay(d),
+          horario: state.time,
+          status: "pendente",
+          valor_pago: 0
+        }).then(function (r) {
+          enviando = false;
+          if (r.error) {
+            if (win) win.close();
+            waFeedback.textContent = "Esse horário acabou de ser reservado ou fechado. Escolha outro horário, por favor.";
+            waFeedback.hidden = false;
+            state.time = null;
+            fetchGrade(d).then(renderTimes);
+            updateSummary();
+            return;
+          }
+          waFeedback.textContent = "Agendamento registrado! Abrindo o WhatsApp para confirmar...";
+          fetchGrade(d).then(renderTimes);
+          if (win) { win.location = currentWaUrl; }
+          else { window.location = currentWaUrl; }
+        }).catch(function () {
+          enviando = false;
+          if (win) win.close();
+          waFeedback.textContent = "Não consegui registrar agora. Confira sua internet e tente de novo.";
+          waFeedback.hidden = false;
+        });
       });
 
       updateSummary();
@@ -1028,7 +1107,7 @@
       /* Compartilhar (rodapé): link público fixo do app, para as
          clientes indicarem o estúdio para as amigas. */
       (function () {
-        var APP_LINK = "https://muse.ai/s/studio-ellyda-lima-xjl6xxxixv7owj9/QFpjN6bwqne4Ey4AqKT5EgZaR7LGet-GdTivYIUUAD0";
+        var APP_LINK = "https://studio-ellyda-lima.netlify.app/";
         var SHARE_TEXT = "Oi! Quero te indicar o Stúdio Ellyda Lima, clínica de estética em Croatá — CE. Dá uma olhada nos serviços, preços e horários e agenda o seu por aqui:";
         var shareBtn = document.getElementById("share-app");
         var copyBtn = document.getElementById("copy-app-link");

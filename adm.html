@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Stúdio Ellyda Lima — Adm</title>
+<style>
+  :root{--rose:#d6336c;--rose-soft:#fdeef4;--ink:#3a2430;--soft:#7a5a68;--line:#f3d3df;--bg:#fff7fa;--green:#1faa55;--red:#c92a2a}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{font-size:1.25rem;margin:0} h1 small{display:block;color:var(--rose);letter-spacing:.18em;font-size:.68rem}
+  main{max-width:920px;margin:0 auto;padding:20px 16px 60px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 10px rgba(214,51,108,.06)}
+  label{display:block;font-weight:600;margin:12px 0 6px}
+  input{width:100%;min-height:50px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit}
+  button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+  .primary{background:var(--rose);border-color:var(--rose);color:#fff;width:100%;margin-top:16px}
+  .wa{background:var(--green);border-color:var(--green);color:#fff}
+  .danger{background:#fff;border-color:var(--red);color:var(--red)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--rose-soft);color:var(--rose);font-size:.82rem;font-weight:700}
+  .badge.ok{background:#e6f7ec;color:var(--green)} .badge.done{background:#eee;color:var(--soft)}
+  .muted{color:var(--soft)} .money{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;align-items:center}
+  .money input{width:130px;min-height:42px}
+  #msg{margin:12px 0;font-weight:600} [hidden]{display:none!important}
+  .totals{display:flex;gap:12px;flex-wrap:wrap}.totals .card{flex:1;min-width:160px;text-align:center}
+  .totals b{font-size:1.3rem;color:var(--rose)}
+</style>
+</head>
+<body>
+<header>
+  <h1><small>CLÍNICA DE ESTÉTICA</small>Stúdio Ellyda Lima — Adm</h1>
+  <button id="logout" hidden>Sair</button>
+</header>
+<main>
+  <section id="login-box" class="card">
+    <h2>Entrar</h2>
+    <p class="muted">Entre com o e-mail e a senha do adm criados no Supabase. Sem cadastro novo aqui.</p>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" autocomplete="username" placeholder="adm@exemplo.com" />
+    <label for="password">Senha</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Sua senha" />
+    <button id="login" class="primary">Entrar</button>
+  </section>
+  <section id="panel" hidden>
+    <div class="totals">
+      <div class="card">Já recebido<br /><b id="t-recebido">R$ 0,00</b></div>
+      <div class="card">Falta receber<br /><b id="t-falta">R$ 0,00</b></div>
+      <div class="card">Total esperado<br /><b id="t-total">R$ 0,00</b></div>
+    </div>
+    <div class="row">
+      <button id="refresh">Atualizar agora</button>
+      <label style="margin:0;align-self:center"><input id="show-done" type="checkbox" style="width:auto;min-height:auto" /> Mostrar concluídos/cancelados</label>
+    </div>
+    <div id="list"></div>
+  </section>
+  <p id="msg" role="alert"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  /* ===== Supabase: preencha a chave anon/publishable =====
+     Project Settings > API Keys no Supabase. NUNCA service_role. */
+  var SUPABASE_URL = "https://yzdptrgbwqzetjhnjobd.supabase.co";
+  var sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl = "sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl";
+  var db = (window.supabase && sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl.length > 20)
+    ? window.supabase.createClient(SUPABASE_URL, sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl) : null;
+  var $ = function (id) { return document.getElementById(id); };
+  var rows = [];
+  function msg(t) { $("msg").textContent = t || ""; }
+  function money(v) { return "R$ " + Number(v || 0).toFixed(2).replace(".", ","); }
+  function fmtData(iso) { var p = iso.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+  function waLink(r) {
+    var digits = String(r.telefone || "").replace(/\D/g, "");
+    if (digits.length <= 11) digits = "55" + digits;
+    var nome = r.como_chamar || r.nome;
+    var texto = "Olá, " + nome + "! Seja bem-vinda(o) ao Stúdio Ellyda Lima. Qual serviço vamos fazer hoje?\n" +
+      "Serviço: " + r.servico + "\nData: " + fmtData(r.data) + "\nHorário: " + String(r.horario).slice(0, 5) +
+      "\nValor: " + money(r.preco) + "\nSeu horário está reservado. Pode confirmar, por favor?";
+    return "https://wa.me/" + digits + "?text=" + encodeURIComponent(texto);
+  }
+  function render() {
+    var showDone = $("show-done").checked;
+    var list = $("list"); list.innerHTML = "";
+    var recebido = 0, falta = 0, total = 0;
+    rows.forEach(function (r) {
+      if (r.status !== "cancelado") {
+        total += Number(r.preco); recebido += Number(r.valor_pago);
+        falta += Math.max(0, Number(r.preco) - Number(r.valor_pago));
+      }
+    });
+    $("t-recebido").textContent = money(recebido);
+    $("t-falta").textContent = money(falta);
+    $("t-total").textContent = money(total);
+    var visible = rows.filter(function (r) {
+      return showDone || (r.status !== "concluido" && r.status !== "cancelado");
+    });
+    if (!visible.length) { list.innerHTML = '<div class="card">Nenhum agendamento por aqui ainda.</div>'; return; }
+    visible.forEach(function (r) {
+      var card = document.createElement("article"); card.className = "card";
+      var quitado = Number(r.valor_pago) >= Number(r.preco);
+      var isCilios = /cílios/i.test(r.servico || "");
+      var badgeClass = r.status === "confirmado" ? "badge ok" : (r.status === "pendente" ? "badge" : "badge done");
+      card.innerHTML =
+        "<strong></strong> <span class='" + badgeClass + "'></span>" +
+        (quitado ? ' <span class="badge ok">Quitado</span>' : "") +
+        "<div class='muted'></div>" +
+        "<div class='money'><span>Valor: <b>" + money(r.preco) + "</b></span>" +
+        "<span>Falta: <b>" + money(Math.max(0, Number(r.preco) - Number(r.valor_pago))) + "</b></span>" +
+        "<label style='margin:0'>Já pago (R$) <input type='number' min='0' step='0.01' /></label></div>" +
+        "<div class='row'></div>";
+      card.querySelector("strong").textContent = fmtData(r.data) + " às " + String(r.horario).slice(0, 5) + " — " + r.servico;
+      card.querySelector(".badge").textContent = r.status;
+      var info = card.querySelector(".muted");
+      var tel = document.createElement("a");
+      tel.href = waLink(r); tel.target = "_blank"; tel.rel = "noopener"; tel.textContent = r.telefone;
+      info.appendChild(document.createTextNode("Cliente: " + r.nome + (r.como_chamar && r.como_chamar !== r.nome ? " (" + r.como_chamar + ")" : "") + " · Telefone: "));
+      info.appendChild(tel);
+      var pagoInput = card.querySelector("input[type=number]");
+      pagoInput.value = Number(r.valor_pago).toFixed(2);
+      pagoInput.addEventListener("change", function () { update(r.id, { valor_pago: Number(pagoInput.value || 0) }, "Pagamento atualizado."); });
+      var row = card.querySelector(".row");
+      function addBtn(label, cls, fn) {
+        var b = document.createElement("button"); b.textContent = label; b.className = cls || "";
+        b.addEventListener("click", fn); row.appendChild(b); return b;
+      }
+      var wa = document.createElement("a");
+      wa.className = "btn wa"; wa.href = waLink(r); wa.target = "_blank"; wa.rel = "noopener";
+      wa.textContent = "Confirmar no WhatsApp da cliente"; row.appendChild(wa);
+      if (r.status === "pendente") addBtn("Marcar confirmado", "", function () { update(r.id, { status: "confirmado" }, "Agendamento confirmado."); });
+      if (r.status === "pendente" || r.status === "confirmado") {
+        addBtn(isCilios ? "Serviço feito — liberar os outros horários" : "Concluir atendimento", "", function () {
+          update(r.id, { status: "concluido" }, isCilios ? "Cílios concluído. Os outros horários do dia foram liberados." : "Atendimento concluído.");
+        });
+        addBtn("Cancelar agendamento", "", function () {
+          if (confirm("Cancelar este agendamento? O horário fica livre.")) update(r.id, { status: "cancelado" }, "Agendamento cancelado e horário liberado.");
+        });
+      }
+      addBtn("Excluir agendamento", "danger", function () {
+        if (confirm("Excluir de vez o agendamento de " + r.nome + " (" + r.servico + ", " + fmtData(r.data) + " às " + String(r.horario).slice(0, 5) + ")?\n\nUse para agendamento feito por engano ou teste. Não dá para desfazer.")) removeRow(r.id);
+      });
+      list.appendChild(card);
+    });
+  }
+  function load() {
+    if (!db) { msg("Falta preencher a chave anon do Supabase neste arquivo (adm.html)."); return; }
+    db.from("agendamentos").select("*").order("data", { ascending: true }).order("horario", { ascending: true })
+      .then(function (r) {
+        if (r.error) { msg("Erro ao carregar: " + r.error.message); return; }
+        rows = r.data || []; render();
+      });
+  }
+  function update(id, patch, okMsg) {
+    db.from("agendamentos").update(patch).eq("id", id).then(function (r) {
+      if (r.error) { msg("Erro: " + r.error.message); return; }
+      msg(okMsg); load();
+    });
+  }
+  function removeRow(id) {
+    db.from("agendamentos").delete().eq("id", id).then(function (r) {
+      if (r.error) { msg("Erro ao excluir: " + r.error.message); return; }
+      msg("Agendamento excluído."); load();
+    });
+  }
+  function showPanel(logged) {
+    $("login-box").hidden = logged; $("panel").hidden = !logged; $("logout").hidden = !logged;
+    if (logged) load();
+  }
+  $("login").addEventListener("click", function () {
+    if (!db) { msg("Falta preencher a chave anon do Supabase neste arquivo (adm.html)."); return; }
+    msg("Entrando...");
+    db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value })
+      .then(function (r) {
+        if (r.error) { msg("Não consegui entrar: confira e-mail e senha do adm."); return; }
+        msg(""); showPanel(true);
+      });
+  });
+  $("logout").addEventListener("click", function () { db.auth.signOut().then(function () { showPanel(false); }); });
+  $("refresh").addEventListener("click", load);
+  $("show-done").addEventListener("change", render);
+  if (db) {
+    db.auth.getSession().then(function (r) { showPanel(!!(r.data && r.data.session)); });
+    setInterval(function () { if (!$("panel").hidden) load(); }, 30000);
+  } else { msg("Falta preencher a chave anon do Supabase neste arquivo (adm.html)."); }
+</script>
+</body>
+</html>
