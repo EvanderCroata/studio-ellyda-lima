@@ -24,6 +24,9 @@
   .muted{color:var(--soft)} .money{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;align-items:center}
   .money input{width:130px;min-height:42px}
   #msg{margin:12px 0;font-weight:600} [hidden]{display:none!important}
+  #login-msg{margin:14px 0 0;font-weight:600;color:var(--red)}
+  #login-msg:empty{display:none}
+  button:disabled{opacity:.65;cursor:wait}
   .totals{display:flex;gap:12px;flex-wrap:wrap}.totals .card{flex:1;min-width:160px;text-align:center}
   .totals b{font-size:1.3rem;color:var(--rose)}
 </style>
@@ -52,6 +55,7 @@
     <input id="email" type="email" autocomplete="username" placeholder="adm@exemplo.com" />
     <label for="password">Senha</label>
     <input id="password" type="password" autocomplete="current-password" placeholder="Sua senha" />
+    <p id="login-msg" role="alert"></p>
     <button id="login" class="primary">Entrar</button>
   </section>
   <section id="panel" hidden>
@@ -79,16 +83,30 @@
   var $ = function (id) { return document.getElementById(id); };
   var rows = [];
   function msg(t) { $("msg").textContent = t || ""; }
+  function loginMsg(t) { $("login-msg").textContent = t || ""; }
   function money(v) { return "R$ " + Number(v || 0).toFixed(2).replace(".", ","); }
   function fmtData(iso) { var p = iso.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
-  function waLink(r) {
+  function waDigits(r) {
     var digits = String(r.telefone || "").replace(/\D/g, "");
     if (digits.length <= 11) digits = "55" + digits;
+    return digits;
+  }
+  function waLink(r) {
     var nome = r.como_chamar || r.nome;
     var texto = "Olá, " + nome + "! Seja bem-vinda(o) ao Stúdio Ellyda Lima. Qual serviço vamos fazer hoje?\n" +
       "Serviço: " + r.servico + "\nData: " + fmtData(r.data) + "\nHorário: " + String(r.horario).slice(0, 5) +
       "\nValor: " + money(r.preco) + "\nSeu horário está reservado. Pode confirmar, por favor?";
-    return "https://wa.me/" + digits + "?text=" + encodeURIComponent(texto);
+    return "https://wa.me/" + waDigits(r) + "?text=" + encodeURIComponent(texto);
+  }
+  function waCancelLink(r) {
+    var nome = r.como_chamar || r.nome;
+    var texto = "Olá, " + nome + ". Aqui é do Stúdio Ellyda Lima.\n" +
+      "Precisamos cancelar seu agendamento de " + r.servico + ", marcado para " + fmtData(r.data) +
+      " às " + String(r.horario).slice(0, 5) + ". Pedimos desculpas pelo transtorno.\n" +
+      "Para remarcar, você pode responder por aqui, chamar no WhatsApp do Stúdio (88) 99263-5864 " +
+      "ou agendar pelo site https://studio-ellyda-lima.netlify.app/.\n" +
+      "Agradecemos a compreensão.";
+    return "https://wa.me/" + waDigits(r) + "?text=" + encodeURIComponent(texto);
   }
   function render() {
     var showDone = $("show-done").checked;
@@ -136,15 +154,26 @@
         b.addEventListener("click", fn); row.appendChild(b); return b;
       }
       var wa = document.createElement("a");
-      wa.className = "btn wa"; wa.href = waLink(r); wa.target = "_blank"; wa.rel = "noopener";
-      wa.textContent = "Confirmar no WhatsApp da cliente"; row.appendChild(wa);
+      wa.className = "btn wa"; wa.target = "_blank"; wa.rel = "noopener";
+      if (r.status === "cancelado") {
+        wa.href = waCancelLink(r);
+        wa.textContent = "Avisar cancelamento no WhatsApp";
+      } else {
+        wa.href = waLink(r);
+        wa.textContent = "Confirmar no WhatsApp da cliente";
+      }
+      row.appendChild(wa);
       if (r.status === "pendente") addBtn("Marcar confirmado", "", function () { update(r.id, { status: "confirmado" }, "Agendamento confirmado."); });
       if (r.status === "pendente" || r.status === "confirmado") {
         addBtn(isCilios ? "Serviço feito — liberar os outros horários" : "Concluir atendimento", "", function () {
           update(r.id, { status: "concluido" }, isCilios ? "Cílios concluído. Os outros horários do dia foram liberados." : "Atendimento concluído.");
         });
         addBtn("Cancelar agendamento", "", function () {
-          if (confirm("Cancelar este agendamento? O horário fica livre.")) update(r.id, { status: "cancelado" }, "Agendamento cancelado e horário liberado.");
+          if (confirm("Cancelar este agendamento? O horário fica livre.\n\nDepois de cancelar, toque no botão verde \"Avisar cancelamento no WhatsApp\" para a cliente receber o aviso no celular dela.")) {
+            update(r.id, { status: "cancelado" },
+              "Agendamento cancelado e horário liberado. Agora toque no botão verde \"Avisar cancelamento no WhatsApp\" e envie a mensagem para a cliente.",
+              function () { $("show-done").checked = true; });
+          }
         });
       }
       addBtn("Excluir agendamento", "danger", function () {
@@ -159,12 +188,17 @@
       .then(function (r) {
         if (r.error) { msg("Erro ao carregar: " + r.error.message); return; }
         rows = r.data || []; render();
+      }).catch(function () {
+        msg("Não consegui carregar os agendamentos: confira a internet e toque em \"Atualizar agora\".");
       });
   }
-  function update(id, patch, okMsg) {
+  function update(id, patch, okMsg, onOk) {
     db.from("agendamentos").update(patch).eq("id", id).then(function (r) {
       if (r.error) { msg("Erro: " + r.error.message); return; }
+      if (onOk) onOk();
       msg(okMsg); load();
+    }).catch(function () {
+      msg("Não consegui salvar: confira a internet e tente de novo.");
     });
   }
   function removeRow(id) {
@@ -178,21 +212,60 @@
     if (logged) load();
   }
   $("login").addEventListener("click", function () {
-    if (!db) { msg("Falta preencher a chave anon do Supabase neste arquivo (adm.html)."); return; }
-    msg("Entrando...");
-    db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value })
-      .then(function (r) {
-        if (r.error) { msg("Não consegui entrar: confira e-mail e senha do adm."); return; }
-        msg(""); showPanel(true);
-      });
+    var btn = $("login");
+    if (btn.disabled) return;
+    if (!db) {
+      loginMsg("Não consegui carregar o sistema de login. Confira a internet e recarregue a página.");
+      return;
+    }
+    var email = $("email").value.trim();
+    var password = $("password").value;
+    if (!email || !password) {
+      loginMsg("Preencha o e-mail e a senha do adm para entrar.");
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Entrando...";
+    loginMsg("");
+    var tempoLimite = new Promise(function (resolve, reject) {
+      setTimeout(function () { reject(new Error("tempo-limite")); }, 15000);
+    });
+    Promise.race([
+      db.auth.signInWithPassword({ email: email, password: password }),
+      tempoLimite
+    ]).then(function (r) {
+      btn.disabled = false;
+      btn.textContent = "Entrar";
+      if (r.error) {
+        loginMsg("Não consegui entrar: confira o e-mail e a senha do adm e tente de novo.");
+        return;
+      }
+      loginMsg(""); msg(""); showPanel(true);
+    }).catch(function (e) {
+      btn.disabled = false;
+      btn.textContent = "Entrar";
+      if (e && e.message === "tempo-limite") {
+        loginMsg("A entrada demorou demais e não respondeu. Confira a internet e tente de novo.");
+      } else {
+        loginMsg("Não consegui entrar: confira a internet e tente de novo.");
+      }
+    });
+  });
+  ["email", "password"].forEach(function (id) {
+    $(id).addEventListener("keydown", function (e) {
+      if (e.key === "Enter") $("login").click();
+    });
   });
   $("logout").addEventListener("click", function () { db.auth.signOut().then(function () { showPanel(false); }); });
   $("refresh").addEventListener("click", load);
   $("show-done").addEventListener("change", render);
   if (db) {
-    db.auth.getSession().then(function (r) { showPanel(!!(r.data && r.data.session)); });
+    db.auth.getSession().then(function (r) { showPanel(!!(r.data && r.data.session)); })
+      .catch(function () { showPanel(false); });
     setInterval(function () { if (!$("panel").hidden) load(); }, 30000);
-  } else { msg("Falta preencher a chave anon do Supabase neste arquivo (adm.html)."); }
+  } else {
+    loginMsg("Não consegui carregar o sistema de login. Confira a internet e recarregue a página.");
+  }
 </script>
 </body>
 </html>
