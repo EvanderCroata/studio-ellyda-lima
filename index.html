@@ -748,14 +748,56 @@
         }
       })();
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-      /* ===== Supabase: preencha a chave anon/publishable =====
-         Project Settings > API Keys no Supabase. NUNCA service_role. */
+      /* ===== Supabase: chave anon/publishable =====
+         Project Settings > API Keys no Supabase. NUNCA service_role.
+         A biblioteca é carregada com reserva: se um CDN falhar
+         (foi o que aconteceu com o jsDelivr em 27/12/2026, deixando
+         o agendamento sem gravar), tenta o próximo automaticamente.
+         Mesmo carregamento já usado no adm corrigido. */
       var SUPABASE_URL = "https://yzdptrgbwqzetjhnjobd.supabase.co";
-      var sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl = "sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl";
-      var supabaseClient = (window.supabase && sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl.length > 20)
-        ? window.supabase.createClient(SUPABASE_URL, sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl) : null;
+      var SUPABASE_KEY = "sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl";
+      var SUPABASE_CDNS = [
+        "https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js",
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js",
+        "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"
+      ];
+      var supabaseClient = null;
+      var supabaseLoading = null;
+      function loadSupabaseScript(src) {
+        return new Promise(function (resolve, reject) {
+          var s = document.createElement("script");
+          var timer = setTimeout(function () { reject(new Error("tempo-limite")); }, 10000);
+          s.src = src;
+          s.onload = function () { clearTimeout(timer); resolve(); };
+          s.onerror = function () { clearTimeout(timer); reject(new Error("falha-cdn")); };
+          document.head.appendChild(s);
+        });
+      }
+      function trySupabaseCdns(i) {
+        if (window.supabase && window.supabase.createClient) return Promise.resolve(true);
+        if (i >= SUPABASE_CDNS.length) return Promise.resolve(false);
+        return loadSupabaseScript(SUPABASE_CDNS[i]).then(function () {
+          return (window.supabase && window.supabase.createClient) ? true : trySupabaseCdns(i + 1);
+        }).catch(function () { return trySupabaseCdns(i + 1); });
+      }
+      function ensureSupabase() {
+        if (supabaseClient) return Promise.resolve(true);
+        if (supabaseLoading) return supabaseLoading;
+        supabaseLoading = trySupabaseCdns(0).then(function (ok) {
+          supabaseLoading = null;
+          if (!ok) return false;
+          try {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+          } catch (e) {
+            supabaseClient = null;
+            return false;
+          }
+          return true;
+        });
+        return supabaseLoading;
+      }
+      ensureSupabase(); /* já carrega em segundo plano ao abrir a página */
       var WA_NUMBER = "5588992635864";
 
       var SERVICES = [
@@ -799,10 +841,12 @@
       function isoDay(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
       function fetchGrade(day){
         var key=isoDay(day);
-        if(!supabaseClient){gradeCache[key]=[];return Promise.resolve([]);}
-        return supabaseClient.from('grade_publica').select('data,horario,servico,status').eq('data',key)
-          .then(function(r){gradeCache[key]=r.error?[]:(r.data||[]);return gradeCache[key];})
-          .catch(function(){gradeCache[key]=[];return [];});
+        return ensureSupabase().then(function(ok){
+          if(!ok || !supabaseClient){gradeCache[key]=[];return [];}
+          return supabaseClient.from('grade_publica').select('data,horario,servico,status').eq('data',key)
+            .then(function(r){gradeCache[key]=r.error?[]:(r.data||[]);return gradeCache[key];})
+            .catch(function(){gradeCache[key]=[];return [];});
+        });
       }
 
       /* Avanço automático: ao escolher o serviço, a tela desce sozinha
@@ -1101,17 +1145,20 @@
           target.scrollIntoView({ behavior: "smooth", block: "center" });
           return;
         }
-        if (!supabaseClient) {
-          waFeedback.textContent = "O agendamento online ainda está sendo configurado. Chame no WhatsApp do estúdio para confirmar.";
-          waFeedback.hidden = false;
-          return;
-        }
         var s = SERVICES[state.service];
         var d = days[state.day];
         var win = window.open("", "_blank");
         enviando = true;
         waFeedback.textContent = "Registrando seu agendamento...";
         waFeedback.hidden = false;
+        ensureSupabase().then(function (ok) {
+        if (!ok || !supabaseClient) {
+          enviando = false;
+          if (win) win.close();
+          waFeedback.textContent = "O agendamento online ainda está sendo configurado. Chame no WhatsApp do estúdio para confirmar.";
+          waFeedback.hidden = false;
+          return;
+        }
         supabaseClient.from("agendamentos").insert({
           nome: nameInput.value.trim(),
           como_chamar: nameInput.value.trim(),
@@ -1142,6 +1189,7 @@
           if (win) win.close();
           waFeedback.textContent = "Não consegui registrar agora. Confira sua internet e tente de novo.";
           waFeedback.hidden = false;
+        });
         });
       });
 
