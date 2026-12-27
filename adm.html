@@ -72,15 +72,58 @@
   </section>
   <p id="msg" role="alert"></p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  /* ===== Supabase: preencha a chave anon/publishable =====
-     Project Settings > API Keys no Supabase. NUNCA service_role. */
+  /* ===== Supabase: chave anon/publishable =====
+     Project Settings > API Keys no Supabase. NUNCA service_role.
+     A biblioteca é carregada com reserva: se um CDN falhar
+     (foi o que aconteceu com o jsDelivr em 27/12/2026, deixando
+     o login sem responder), tenta o próximo automaticamente. */
   var SUPABASE_URL = "https://yzdptrgbwqzetjhnjobd.supabase.co";
-  var sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl = "sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl";
-  var db = (window.supabase && sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl.length > 20)
-    ? window.supabase.createClient(SUPABASE_URL, sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl) : null;
+  var SUPABASE_KEY = "sb_publishable_FO5Ex8qIx3KLiwQYDolxsQ_TzQOGjbl";
+  var SUPABASE_CDNS = [
+    "https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js",
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js",
+    "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"
+  ];
+  var db = null;
+  var dbLoading = null;
   var $ = function (id) { return document.getElementById(id); };
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      var timer = setTimeout(function () { reject(new Error("tempo-limite")); }, 10000);
+      s.src = src;
+      s.onload = function () { clearTimeout(timer); resolve(); };
+      s.onerror = function () { clearTimeout(timer); reject(new Error("falha-cdn")); };
+      document.head.appendChild(s);
+    });
+  }
+  function tryCdns(i) {
+    if (window.supabase && window.supabase.createClient) return Promise.resolve(true);
+    if (i >= SUPABASE_CDNS.length) return Promise.resolve(false);
+    return loadScript(SUPABASE_CDNS[i]).then(function () {
+      return (window.supabase && window.supabase.createClient) ? true : tryCdns(i + 1);
+    }).catch(function () { return tryCdns(i + 1); });
+  }
+  function ensureDb() {
+    if (db) return Promise.resolve(true);
+    if (dbLoading) return dbLoading;
+    dbLoading = tryCdns(0).then(function (ok) {
+      dbLoading = null;
+      if (!ok) return false;
+      try {
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      } catch (e) {
+        db = null;
+        return false;
+      }
+      db.auth.getSession().then(function (r) {
+        if (r.data && r.data.session) showPanel(true);
+      }).catch(function () {});
+      return true;
+    });
+    return dbLoading;
+  }
   var rows = [];
   function msg(t) { $("msg").textContent = t || ""; }
   function loginMsg(t) { $("login-msg").textContent = t || ""; }
@@ -214,10 +257,6 @@
   $("login").addEventListener("click", function () {
     var btn = $("login");
     if (btn.disabled) return;
-    if (!db) {
-      loginMsg("Não consegui carregar o sistema de login. Confira a internet e recarregue a página.");
-      return;
-    }
     var email = $("email").value.trim();
     var password = $("password").value;
     if (!email || !password) {
@@ -225,8 +264,20 @@
       return;
     }
     btn.disabled = true;
-    btn.textContent = "Entrando...";
+    btn.textContent = db ? "Entrando..." : "Carregando...";
     loginMsg("");
+    ensureDb().then(function (ok) {
+      if (!ok) {
+        btn.disabled = false;
+        btn.textContent = "Entrar";
+        loginMsg("Não consegui carregar o sistema de login. Confira a internet e toque em Entrar para tentar de novo.");
+        return;
+      }
+      btn.textContent = "Entrando...";
+      doLogin(email, password, btn);
+    });
+  });
+  function doLogin(email, password, btn) {
     var tempoLimite = new Promise(function (resolve, reject) {
       setTimeout(function () { reject(new Error("tempo-limite")); }, 15000);
     });
@@ -250,22 +301,24 @@
         loginMsg("Não consegui entrar: confira a internet e tente de novo.");
       }
     });
-  });
+  }
   ["email", "password"].forEach(function (id) {
     $(id).addEventListener("keydown", function (e) {
       if (e.key === "Enter") $("login").click();
     });
   });
-  $("logout").addEventListener("click", function () { db.auth.signOut().then(function () { showPanel(false); }); });
+  $("logout").addEventListener("click", function () {
+    if (!db) { showPanel(false); return; }
+    db.auth.signOut().then(function () { showPanel(false); }).catch(function () { showPanel(false); });
+  });
   $("refresh").addEventListener("click", load);
   $("show-done").addEventListener("change", render);
-  if (db) {
-    db.auth.getSession().then(function (r) { showPanel(!!(r.data && r.data.session)); })
-      .catch(function () { showPanel(false); });
-    setInterval(function () { if (!$("panel").hidden) load(); }, 30000);
-  } else {
-    loginMsg("Não consegui carregar o sistema de login. Confira a internet e recarregue a página.");
-  }
+  setInterval(function () { if (db && !$("panel").hidden) load(); }, 30000);
+  ensureDb().then(function (ok) {
+    if (!ok) {
+      loginMsg("Não consegui carregar o sistema de login. Confira a internet e toque em Entrar para tentar de novo.");
+    }
+  });
 </script>
 </body>
 </html>
